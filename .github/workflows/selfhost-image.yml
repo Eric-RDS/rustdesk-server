@@ -39,14 +39,20 @@ jobs:
       - name: Install toolchain
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Install cross
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cross
+
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
 
+      # cross (not plain cargo + musl-tools): the workspace has C dependencies and the
+      # upstream build proves cross compiles them for musl. Static binaries keep the
+      # classic FROM scratch image working.
       - name: Build hbbs and hbbr (musl, static)
         run: |
-          rustup target add x86_64-unknown-linux-musl
-          sudo apt-get update && sudo apt-get install -y musl-tools
-          cargo build --release --target=x86_64-unknown-linux-musl
+          cross build --release --target=x86_64-unknown-linux-musl
           chmod -v a+x target/x86_64-unknown-linux-musl/release/hbbs target/x86_64-unknown-linux-musl/release/hbbr
           cp target/x86_64-unknown-linux-musl/release/hbbs target/x86_64-unknown-linux-musl/release/hbbr docker-classic/
 
