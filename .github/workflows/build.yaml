@@ -77,6 +77,7 @@ jobs:
 
     name: Github release
     needs: build
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
@@ -115,6 +116,7 @@ jobs:
 
     name: debian package - ${{ matrix.job.name }}
     needs: build
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
