@@ -16,13 +16,13 @@ path = "src/utils.rs"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
-[features]
-# Build OpenSSL from source (static). Enable for musl/scratch targets where no
-# system OpenSSL is available, e.g. `cargo build --features openssl-vendored`.
-openssl-vendored = ["dep:openssl", "openssl/vendored"]
-
+# OpenSSL is compiled from source (static) in both the normal and build
+# dependency contexts. hbb_common's native-tls chain drags openssl-sys into
+# both, and cargo's resolver keeps features separate between them, so vendored
+# must be enabled here and in [build-dependencies] alike. This is what makes
+# musl cross-builds work without a system OpenSSL.
 [dependencies]
-openssl = { version = "0.10", optional = true }
+openssl = { version = "0.10", features = ["vendored"] }
 hbb_common = { path = "libs/hbb_common" }
 serde_derive = "1.0"
 serde = "1.0"
@@ -69,6 +69,8 @@ reqwest = { version = "0.12", features = ["blocking", "socks", "json", "rustls-t
 
 [build-dependencies]
 hbb_common = { path = "libs/hbb_common" }
+# Same as [dependencies]: the build-context openssl-sys also needs vendored.
+openssl = { version = "0.10", features = ["vendored"] }
 
 [workspace]
 members = ["libs/hbb_common"]
