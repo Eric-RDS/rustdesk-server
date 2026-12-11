@@ -1,0 +1,74 @@
+name: musl-binaries
+
+# Builds fully static hbbs / hbbr / rustdesk-utils binaries for the musl
+# targets (like upstream build.yaml) and uploads them as artifacts.
+#
+# OpenSSL comes from hbb_common's native-tls dependency and is cross-compiled
+# from source via the `openssl-vendored` cargo feature, so no system OpenSSL is
+# needed inside the cross containers.
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+      - feat/tcp-register
+    tags:
+      - 'v*'
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build - ${{ matrix.job.name }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        job:
+          - { name: "amd64",   target: "x86_64-unknown-linux-musl" }
+          - { name: "arm64v8", target: "aarch64-unknown-linux-musl" }
+          - { name: "armv7",   target: "armv7-unknown-linux-musleabihf" }
+          - { name: "i386",    target: "i686-unknown-linux-musl" }
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.job.target }}
+
+      - name: Install cross
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cross
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.job.target }}
+
+      - name: Build static binaries
+        run: cross build --release --features openssl-vendored --target=${{ matrix.job.target }}
+
+      - name: Collect binaries
+        run: |
+          chmod -v a+x target/${{ matrix.job.target }}/release/hbbs target/${{ matrix.job.target }}/release/hbbr target/${{ matrix.job.target }}/release/rustdesk-utils
+          mkdir -p out
+          cp target/${{ matrix.job.target }}/release/hbbs target/${{ matrix.job.target }}/release/hbbr target/${{ matrix.job.target }}/release/rustdesk-utils out/
+          cd out && sha256sum hbbs hbbr rustdesk-utils > sha256sums.txt
+
+      - name: Publish artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: binaries-linux-${{ matrix.job.name }}
+          path: out/
+          if-no-files-found: error

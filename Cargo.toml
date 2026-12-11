@@ -16,7 +16,13 @@ path = "src/utils.rs"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
+[features]
+# Build OpenSSL from source (static). Enable for musl/scratch targets where no
+# system OpenSSL is available, e.g. `cargo build --features openssl-vendored`.
+openssl-vendored = ["dep:openssl", "openssl/vendored"]
+
 [dependencies]
+openssl = { version = "0.10", optional = true }
 hbb_common = { path = "libs/hbb_common" }
 serde_derive = "1.0"
 serde = "1.0"
