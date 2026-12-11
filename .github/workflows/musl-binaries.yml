@@ -4,8 +4,8 @@ name: musl-binaries
 # targets (like upstream build.yaml) and uploads them as artifacts.
 #
 # OpenSSL comes from hbb_common's native-tls dependency and is cross-compiled
-# from source via the `openssl-vendored` cargo feature, so no system OpenSSL is
-# needed inside the cross containers.
+# from source (vendored), so no system OpenSSL is needed inside the cross
+# containers.
 
 permissions:
   contents: read
@@ -57,7 +57,7 @@ jobs:
           key: ${{ matrix.job.target }}
 
       - name: Build static binaries
-        run: cross build --release --features openssl-vendored --target=${{ matrix.job.target }}
+        run: cross build --release --target=${{ matrix.job.target }}
 
       - name: Collect binaries
         run: |
