@@ -1,5 +1,6 @@
 use crate::common::*;
 use crate::database;
+use crate::udp_socket::LocalAddrInfo;
 use hbb_common::{
     bytes::Bytes,
     log,
@@ -34,6 +35,9 @@ pub(crate) struct PeerInfo {
 
 pub(crate) struct Peer {
     pub(crate) socket_addr: SocketAddr,
+    // Server-side local IP on which this peer's UDP registration arrived, so replies
+    // and later server-initiated signalling leave from the same source address.
+    pub(crate) local_addr: Option<LocalAddrInfo>,
     pub(crate) last_reg_time: Instant,
     pub(crate) guid: Vec<u8>,
     pub(crate) uuid: Bytes,
@@ -48,6 +52,7 @@ impl Default for Peer {
     fn default() -> Self {
         Self {
             socket_addr: "0.0.0.0:0".parse().unwrap(),
+            local_addr: None,
             last_reg_time: get_expired_time(),
             guid: Vec::new(),
             uuid: Bytes::new(),
@@ -98,6 +103,7 @@ impl PeerMap {
         id: String,
         peer: LockPeer,
         addr: SocketAddr,
+        local_addr: Option<LocalAddrInfo>,
         uuid: Bytes,
         pk: Bytes,
         ip: String,
@@ -106,6 +112,7 @@ impl PeerMap {
         let (info_str, guid) = {
             let mut w = peer.write().await;
             w.socket_addr = addr;
+            w.local_addr = local_addr;
             w.uuid = uuid.clone();
             w.pk = pk.clone();
             w.last_reg_time = Instant::now();
